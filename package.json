@@ -1,0 +1,21 @@
+{
+  "name": "app-store-badge-component",
+  "version": "1.0.0",
+  "description": "Zero-dependency Web Component for Apple App Store badges via the official Marketing Toolbox CDN",
+  "main": "app-store-badge.js",
+  "scripts": {
+    "check:badges": "node check-app-store-badges.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "keywords": [
+    "app-store",
+    "badge",
+    "apple",
+    "web-component",
+    "marketing-toolbox"
+  ],
+  "license": "MIT"
+}
