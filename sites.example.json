@@ -1,0 +1,9 @@
+{
+  "Demo": {
+    "root": "./demo-site",
+    "references": ["templates/home.html"]
+  },
+  "Static": {
+    "root": "./static-site"
+  }
+}

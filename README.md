@@ -2,6 +2,20 @@
 
 Zero-dependency App Store and Mac App Store badges. Use the Web Component for live updates or generate a plain link with an image at build time. See [Apple’s marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/) for artwork usage.
 
+## Website distribution (1.3)
+
+[Distribution guide](DISTRIBUTION.md) · [Example registry](sites.example.json)
+
+Use Python 3.9+ to pin the browser script from a GitHub Release. The site serves its own copy. The updater records the source commit, SHA-256, cache URL and managed templates in `app-store-badge.lock.json`. No npm install is required.
+
+```sh
+python3 scripts/manage-sites.py status
+python3 scripts/manage-sites.py check
+python3 scripts/manage-sites.py update --all --version 1.3.0 --dry-run
+```
+
+Create `sites.local.json` first. Online examples require a published release with the matching assets. For local testing, use a trusted build directory as described in the guide.
+
 ## Browser
 
 Copy `app-store-badge.js` to your site. Load it with `defer` so the fallback anchor has been parsed before the component upgrades.
