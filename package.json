@@ -1,14 +1,15 @@
 {
   "name": "app-store-badge-component",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Zero-dependency Web Component for Apple App Store badges via the official Marketing Toolbox CDN",
   "main": "app-store-badge.js",
   "scripts": {
-    "check:badges": "node check-app-store-badges.js"
+    "check:badges": "node check-app-store-badges.js",
+    "test": "node --test test/badge.test.js"
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "https://github.com/gewill/app-store-badge-component.git"
   },
   "keywords": [
     "app-store",
@@ -17,5 +18,24 @@
     "web-component",
     "marketing-toolbox"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "types": "./app-store-badge.d.ts",
+  "exports": {
+    ".": {
+      "import": "./app-store-badge.mjs",
+      "require": "./app-store-badge.js"
+    },
+    "./app-store-badge.js": "./app-store-badge.js",
+    "./app-store-badge.mjs": "./app-store-badge.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "app-store-badge.js",
+    "app-store-badge.mjs",
+    "app-store-badge.d.ts",
+    "app-store-badge.d.mts"
+  ]
 }

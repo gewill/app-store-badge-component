@@ -49,7 +49,14 @@
 
   <section>
     <h2>Web Component</h2>
-    <app-store-badge app-id="6445909382"></app-store-badge>
+    <div class="examples">
+      <app-store-badge app-id="6445909382" height="40">
+        <a href="https://apps.apple.com/app/id6445909382">Download on the App Store</a>
+      </app-store-badge>
+      <app-store-badge app-id="1594180242" platform="mac" height="40">
+        <a href="https://apps.apple.com/app/id1594180242">Download on the Mac App Store</a>
+      </app-store-badge>
+    </div>
   </section>
 
   <section>
@@ -85,7 +92,7 @@
   <section>
     <h2>JS API — Generate URL</h2>
     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-      <select id="localeSelect">
+      <select id="localeSelect" aria-label="Locale">
         <option value="en-us">en-us</option>
         <option value="ja-jp">ja-jp</option>
         <option value="zh-cn">zh-cn</option>
@@ -94,7 +101,7 @@
         <option value="fr-fr">fr-fr</option>
         <option value="de-de">de-de</option>
       </select>
-      <select id="themeSelect">
+      <select id="themeSelect" aria-label="Theme">
         <option value="black">black</option>
         <option value="white">white</option>
       </select>

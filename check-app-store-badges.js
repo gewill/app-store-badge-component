@@ -1,98 +1,48 @@
 #!/usr/bin/env node
-
-const fs = require('node:fs');
-const https = require('node:https');
-const vm = require('node:vm');
-
-const releaseDate = process.env.APP_STORE_BADGE_RELEASE_DATE || '1681171200';
+const badge = require('./app-store-badge.js');
+const releaseDate = process.env.APP_STORE_BADGE_RELEASE_DATE;
 const concurrency = Number(process.env.APP_STORE_BADGE_CHECK_CONCURRENCY || 6);
-const themes = ['black', 'white'];
-const source = fs.readFileSync('./app-store-badge.js', 'utf8');
-
-const context = {
-  window: {},
-  document: {
-    title: 'My App',
-    getElementById: () => null
-  },
-  navigator: {
-    languages: ['en-US'],
-    language: 'en-US'
-  }
-};
-
-vm.createContext(context);
-vm.runInContext(source, context);
-
-const badge = context.window.AppStoreBadge;
-const locales = badge.getSupportedAppStoreBadgeLocales();
-
-function head(url) {
-  return new Promise((resolve, reject) => {
-    const request = https.request(url, {
-      method: 'HEAD',
-      timeout: 15000,
-      headers: {
-        Accept: 'image/svg+xml,image/*,*/*;q=0.8',
-        'User-Agent': 'Mozilla/5.0 Apple-CDN-Badge-Check/1.0'
-      }
-    }, response => {
-      response.resume();
-      resolve({
-        statusCode: response.statusCode,
-        contentType: response.headers['content-type'] || ''
-      });
-    });
-
-    request.on('timeout', () => {
-      request.destroy(new Error(`timeout: ${url}`));
-    });
-    request.on('error', reject);
-    request.end();
-  });
+if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 16) {
+  throw new RangeError('Concurrency must be an integer from 1 to 16');
 }
 
-(async () => {
-  const failures = [];
-  const checks = [];
-
-  for (const locale of locales) {
-    for (const theme of themes) {
-      checks.push({ theme, locale, url: badge.createAppStoreBadgeUrl({ theme, locale, releaseDate }) });
+const checks = [];
+for (const platform of ['app', 'mac']) {
+  for (const theme of ['black', 'white']) {
+    for (const locale of badge.getSupportedAppStoreBadgeLocales()) {
+      const url = new URL(badge.createAppStoreBadgeUrl({ platform, theme, locale, releaseDate }));
+      const effective = url.pathname.split('/').pop();
+      url.pathname = url.pathname.replace(/[^/]+$/, locale);
+      checks.push({ name: [platform, theme, locale].join('/'), url, effective, locale });
     }
   }
+}
 
-  let nextIndex = 0;
-
-  async function worker() {
-    while (nextIndex < checks.length) {
-      const check = checks[nextIndex];
-      nextIndex += 1;
-
-      try {
-        const result = await head(check.url);
-        const ok = result.statusCode >= 200 &&
-          result.statusCode < 300 &&
-          result.contentType.includes('image/svg+xml');
-
-        if (!ok) {
-          failures.push(`${check.theme}/${check.locale}: ${result.statusCode} ${result.contentType}`);
-        }
-      } catch (error) {
-        failures.push(`${check.theme}/${check.locale}: ${error.message}`);
+async function worker() {
+  while (checks.length) {
+    const check = checks.shift();
+    try {
+      const response = await fetch(check.url, { signal: AbortSignal.timeout(15000) });
+      const svg = response.ok && response.headers.get('content-type')?.includes('image/svg+xml') &&
+        /<svg\b/.test(await response.text());
+      if (svg && check.locale === check.effective) {
+        direct++;
+      } else if (response.status === 404 && check.locale !== check.effective) {
+        console.log(check.name, '404 ->', check.effective);
+        fallbacks++;
+      } else {
+        throw new Error('HTTP ' + response.status + (svg ? ' (remove obsolete fallback)' : ' (expected SVG or known 404)'));
       }
+    } catch (error) {
+      console.error(check.name, error.message);
+      process.exitCode = 1;
     }
   }
+}
 
-  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
-
-  if (failures.length > 0) {
-    console.error('Apple CDN badge checks failed:');
-    for (const failure of failures) {
-      console.error(`- ${failure}`);
-    }
-    process.exit(1);
-  }
-
-  console.log(`Apple CDN badge checks passed for ${locales.length} locales x ${themes.length} themes.`);
-})();
+// Each effective destination is itself a direct entry in this matrix.
+let direct = 0;
+let fallbacks = 0;
+Promise.all(Array.from({ length: concurrency }, worker)).then(() => {
+  console.log(direct, 'direct SVGs,', fallbacks, 'known fallbacks');
+});
